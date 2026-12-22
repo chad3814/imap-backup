@@ -22,6 +22,17 @@ def raw(subject: bytes, body: bytes = b"hello\r\n") -> bytes:
 
 
 class MboxTests(unittest.TestCase):
+    def test_strip_folded_status_without_changing_adjacent_headers(self):
+        message = (
+            b"Subject: keep\r\n"
+            b"Status:\r\n R\r\n\tO\r\n"
+            b"X-Status:\r\n\tF\r\n"
+            b"X-Note: first\r\n second\r\n\r\nbody\r\n"
+        )
+        entry = message_to_mbox(message, [], datetime(2026, 1, 1, tzinfo=UTC))
+        self.assertIn(b"Subject: keep\nX-Note: first\n second\n", entry)
+        self.assertIn(b"\nStatus: O\n", entry)
+
     def test_roundtrip_through_python_mailbox(self):
         blobs = {
             "a": raw(b"one", b"hello\r\nFrom the start\r\n>From quoted\r\n"),
