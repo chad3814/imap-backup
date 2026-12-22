@@ -35,11 +35,14 @@ def _split_headers(raw: bytes) -> tuple[bytes, bytes]:
 
 
 def _strip_status_headers(headers: bytes) -> bytes:
-    kept = [
-        line
-        for line in headers.split(b"\n")
-        if not _STATUS_LINE.match(line)
-    ]
+    kept = []
+    skipping = False
+    for line in headers.split(b"\n"):
+        # Folded lines belong to the preceding field.
+        if not line.startswith((b" ", b"\t")):
+            skipping = _STATUS_LINE.match(line) is not None
+        if not skipping:
+            kept.append(line)
     return b"\n".join(kept)
 
 
